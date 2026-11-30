@@ -380,6 +380,14 @@ class Install(PritBase):
         self.assertIn("CONFLICT", r.stderr)
         self.assertFalse((t / ".agents").exists())
 
+    def test_installers_are_not_copied_and_doc_has_gist(self):
+        t = self.target()
+        self.run_script("prit-install-into.sh", str(t))
+        self.assertFalse((t / "scripts/prit-install-into.sh").exists())
+        self.assertFalse((t / "scripts/prit-install-user.sh").exists())
+        self.assertTrue((t / "scripts/prit-lib.sh").is_file())
+        self.assertTrue((t / "docs/prit.md").read_text().startswith("---\ngist: \"Read when:"))
+
     def test_claude_copy_is_real_file_not_link(self):
         t = self.target()
         self.run_script("prit-install-into.sh", str(t))

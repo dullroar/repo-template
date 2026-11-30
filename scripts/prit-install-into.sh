@@ -5,7 +5,7 @@
 #
 # Usage: prit-install-into.sh <path-of-target-repository>
 # Copies: .agents/skills/prit/SKILL.md, .claude/skills/prit/SKILL.md (a real copy, no symbolic link),
-# scripts/prit-*.sh, docs/prit.md. Creates plans/archive/.gitkeep when absent. Safe to run twice.
+# scripts/prit-*.sh (not the install scripts), docs/prit.md (with a gist line). Creates plans/archive/.gitkeep when absent. Safe to run twice.
 # Exit 1 if a target file exists and differs, or the target is not a Git work tree. Nothing is copied then.
 set -euo pipefail
 here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
@@ -17,7 +17,10 @@ git -C "$dst" rev-parse --is-inside-work-tree >/dev/null 2>&1 || { echo "prit-in
 [ "$dst" != "$src" ] || { echo "prit-install: the target is the source repository" >&2; exit 1; }
 
 files=(.agents/skills/prit/SKILL.md .claude/skills/prit/SKILL.md docs/prit.md)
-for f in "$src"/scripts/prit-*.sh; do files+=("scripts/$(basename "$f")"); done
+for f in "$src"/scripts/prit-*.sh; do
+  case "$(basename "$f")" in prit-install-*) continue ;; esac   # the installers stay in repo-template
+  files+=("scripts/$(basename "$f")")
+done
 
 conflicts=0
 for f in "${files[@]}"; do
@@ -47,5 +50,7 @@ cat <<'MSG'
 Next, by hand in the target repository:
 - If it has AGENTS.md: add to the rule about pushing: 'When the user says "PR it" or runs /prit, that is
   authorization to push the current branch, open a PR, merge it and delete the merged branch. See docs/prit.md.'
-- If it has scripts/build_indexes.py: run it, then run the checks of the repository.
+- Index files differ between repositories. Add a line for the new files where the repository lists them
+  (for example docs/README.md and scripts/README.md), or run its index builder (scripts/build_indexes.py
+  or scripts/build_context_indexes.py). Then run the checks of the repository (scripts/check_context.py).
 MSG
