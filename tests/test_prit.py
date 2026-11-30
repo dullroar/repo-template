@@ -14,7 +14,7 @@ SCRIPTS = Path(__file__).resolve().parent.parent / "scripts"
 
 # A fake gh that understands only "gh api" (the scripts use REST only). It ignores the jq text
 # except to choose which value to print. State lives in files under $FAKE_GH_DIR:
-#   open_<branch> and merged_<branch> hold a PR number (slashes in names become __);
+#   open_<branch> and merged_<branch> hold a PR number, merged_sha_<branch> the PR head sha (slashes in names become __);
 #   state_<n> holds OPEN or MERGED; runs and status hold the CI words (default: none);
 #   mstate holds mergeable_state (default: clean); fail_create makes the create call fail.
 FAKE_GH = textwrap.dedent(
@@ -40,6 +40,7 @@ FAKE_GH = textwrap.dedent(
       "GET repos/{owner}/{repo}/pulls?head="*)
         b=$(br "$path")
         case "$path" in *state=open*) k=open ;; *) k=merged ;; esac
+        case "$jq" in *head.sha*) k=merged_sha ;; esac
         [ -f "$d/${k}_$b" ] && cat "$d/${k}_$b" || true ;;
       "POST repos/{owner}/{repo}/pulls")
         [ -f "$d/fail_create" ] && { echo "boom" >&2; exit 1; }
@@ -124,6 +125,16 @@ class PritBase(unittest.TestCase):
         (self.repo / name).write_text("b\n")
         self.git("add", name)
         self.git("commit", "-m", "add " + name)
+
+    def mark_merged(self, branch, num="7"):
+        """Record, in the fake host, a merged PR whose head is the current tip of the branch."""
+        key = branch.replace("/", "__")
+        tip = self.git("rev-parse", branch).stdout.strip()
+        (self.fake / f"merged_{key}").write_text(num + "\n")
+        (self.fake / f"merged_sha_{key}").write_text(tip + "\n")
+
+    def remote_heads(self):
+        return sh(["git", "ls-remote", "--heads", str(self.remote)], self.tmp, self.env).stdout
 
     def calls(self):
         p = self.fake / "calls.log"
@@ -309,7 +320,7 @@ class Cleanup(PritBase):
     def merged(self):
         self.commit_file()
         self.run_script("prit-02-push.sh")
-        (self.fake / "merged_feature__x").write_text("7\n")
+        self.mark_merged("feature/x")
 
     def test_refuses_without_merged_pr(self):
         self.commit_file()
@@ -324,9 +335,16 @@ class Cleanup(PritBase):
         r = self.run_script("prit-05-cleanup.sh")
         self.assertEqual(r.returncode, 0, r.stderr)
         self.assertNotIn("feature/x", self.git("branch").stdout)
-        heads = sh(["git", "ls-remote", "--heads", str(self.remote)], self.tmp, self.env).stdout
-        self.assertNotIn("feature/x", heads)
+        self.assertNotIn("feature/x", self.remote_heads())
         self.assertEqual(self.git("symbolic-ref", "--short", "HEAD").stdout.strip(), "main")
+
+    def test_keeps_branch_with_commits_newer_than_the_merged_pr(self):
+        self.merged()
+        self.commit_file("late.txt")  # a local commit after the PR head
+        r = self.run_script("prit-05-cleanup.sh")
+        self.assertEqual(r.returncode, 1)
+        self.assertIn("not finished", r.stderr)
+        self.assertIn("feature/x", self.git("branch").stdout)
 
     def test_linked_worktree_not_removed_without_flag(self):
         self.git("checkout", "main")
@@ -336,7 +354,9 @@ class Cleanup(PritBase):
         sh(["git", "add", "."], wt, self.env)
         sh(["git", "commit", "-m", "y"], wt, self.env)
         self.run_script("prit-02-push.sh", cwd=wt)
+        tip = sh(["git", "rev-parse", "HEAD"], wt, self.env).stdout.strip()
         (self.fake / "merged_feature__y").write_text("8\n")
+        (self.fake / "merged_sha_feature__y").write_text(tip + "\n")
         r = self.run_script("prit-05-cleanup.sh", cwd=wt)
         self.assertEqual(r.returncode, 0, r.stderr)
         self.assertIn("LINKED WORK TREE", r.stdout)
@@ -351,8 +371,71 @@ class Cleanup(PritBase):
         self.git("branch", "other", "main")
         r = self.run_script("prit-05-cleanup.sh", "--also", "other")
         self.assertEqual(r.returncode, 1)
-        self.assertIn("no merged PR", r.stderr)
+        self.assertIn("not finished", r.stderr)
         self.assertIn("other", self.git("branch").stdout)
+
+
+class Prune(PritBase):
+    """Prune mode: run on the default branch."""
+
+    def setUp(self):
+        super().setUp()
+        # An old branch: pushed, merged by a squash PR, and now we are back on main.
+        self.git("checkout", "-b", "old/topic")
+        self.commit_file("old.txt")
+        self.git("push", "-u", "origin", "old/topic")
+        self.mark_merged("old/topic", "5")
+        self.git("checkout", "main")
+
+    def test_lists_without_deleting(self):
+        r = self.run_script("prit-05-cleanup.sh")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIn("prune mode", r.stdout)
+        self.assertIn("old/topic (remote, local)", r.stdout)
+        self.assertIn("old/topic", self.remote_heads())
+
+    def test_also_deletes_remote_and_local(self):
+        r = self.run_script("prit-05-cleanup.sh", "--also", "old/topic")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertNotIn("old/topic", self.remote_heads())
+        self.assertNotIn("old/topic", self.git("branch").stdout)
+
+    def test_does_not_list_or_delete_branch_with_newer_commits(self):
+        self.git("checkout", "old/topic")
+        self.commit_file("more.txt")
+        self.git("push", "origin", "old/topic")
+        self.git("checkout", "main")
+        r = self.run_script("prit-05-cleanup.sh")
+        self.assertNotIn("old/topic", r.stdout)
+        r2 = self.run_script("prit-05-cleanup.sh", "--also", "old/topic")
+        self.assertEqual(r2.returncode, 1)
+        self.assertIn("old/topic", self.remote_heads())
+
+    def test_branch_at_default_tip_without_a_pr_is_kept(self):
+        self.git("branch", "fresh", "main")
+        self.git("push", "origin", "fresh")
+        r = self.run_script("prit-05-cleanup.sh")
+        self.assertNotIn("fresh", r.stdout)
+        self.assertEqual(self.run_script("prit-05-cleanup.sh", "--also", "fresh").returncode, 1)
+
+    def test_branch_with_open_pr_is_kept(self):
+        (self.fake / "open_old__topic").write_text("9\n")
+        r = self.run_script("prit-05-cleanup.sh", "--also", "old/topic")
+        self.assertEqual(r.returncode, 1)
+        self.assertIn("old/topic", self.remote_heads())
+
+    def test_local_copy_in_another_worktree_is_kept_but_remote_goes(self):
+        wt = self.tmp / "wt2"
+        self.git("worktree", "add", str(wt), "old/topic")
+        r = self.run_script("prit-05-cleanup.sh", "--also", "old/topic")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIn("checked out in", r.stdout)
+        self.assertNotIn("old/topic", self.remote_heads())
+        self.assertIn("old/topic", self.git("branch").stdout)
+
+    def test_remove_worktree_flag_is_rejected(self):
+        r = self.run_script("prit-05-cleanup.sh", "--remove-worktree")
+        self.assertEqual(r.returncode, 1)
 
 
 class Install(PritBase):
@@ -387,6 +470,18 @@ class Install(PritBase):
         self.assertFalse((t / "scripts/prit-install-user.sh").exists())
         self.assertTrue((t / "scripts/prit-lib.sh").is_file())
         self.assertTrue((t / "docs/prit.md").read_text().startswith("---\ngist: \"Read when:"))
+
+    def test_update_replaces_older_copy_but_plain_install_refuses(self):
+        t = self.target()
+        self.run_script("prit-install-into.sh", str(t))
+        old = t / "scripts/prit-lib.sh"
+        old.write_text("# an older version\n")
+        self.assertEqual(self.run_script("prit-install-into.sh", str(t)).returncode, 1)
+        self.assertEqual(old.read_text(), "# an older version\n")
+        r = self.run_script("prit-install-into.sh", "--update", str(t))
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIn("updated: scripts/prit-lib.sh", r.stdout)
+        self.assertEqual(old.read_bytes(), (SCRIPTS / "prit-lib.sh").read_bytes())
 
     def test_claude_copy_is_real_file_not_link(self):
         t = self.target()
