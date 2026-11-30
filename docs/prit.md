@@ -1,3 +1,6 @@
+---
+gist: "Read when: the user says \"PR it\" or runs /prit, or you must change how a branch is pushed, merged and cleaned up."
+---
 # prit: "PR it"
 
 `/prit` takes the current branch from "work done" to "merged". It replaces one long chained command with five small scripts. An agent runs them one at a time and stops between them to ask you questions.
@@ -47,7 +50,9 @@ The target is 1500 characters.
 - Azure DevOps. Steps 3 to 5 call the GitHub REST API with `gh api`. A host check in `scripts/prit-lib.sh` and calls to `az repos pr` are the work to do.
 - Conflict resolution. The scripts stop and report.
 
-## Install in another repository
+## Install in another repository (repo-template only)
+
+The two install scripts live only in repo-template. They are not copied to other repositories.
 
 Run `scripts/prit-install-into.sh <path-of-repository>`. It copies the skill (both copies) and the scripts, and it never overwrites a different file.
 
