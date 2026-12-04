@@ -31,7 +31,7 @@ The rules for authors go where authors read: `AGENTS.md` (section `plans/`), the
 | [t01-shim-findings](./steps/t01-shim-findings.md) | The shim prints the findings of each failed check. | none |
 | [t02-preflight](./steps/t02-preflight.md) | `scripts/plan_preflight.py`: the static check of latent overlaps and shared lanes, with fixtures and tests. | none |
 | [t03-ci](./steps/t03-ci.md) | CI runs the preflight on every plan. | t02 |
-| [t04-rules](./steps/t04-rules.md) | The plan rules: preflight before a run, the hook rule, a step that blocks for a cause outside the step. | t01, t02 |
+| [t04-rules](./steps/t04-rules.md) | The plan rules: preflight before a run, the hook rule, the contract rule, a step that blocks for a cause outside the step. | t01, t02 |
 | [t05-verify](./steps/t05-verify.md) | Verify the whole result on a clean clone and write the record. | t03, t04 |
 
 ## Parallelism
