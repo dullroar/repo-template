@@ -1,6 +1,6 @@
 ---
 id: t03-ci
-status: pending
+status: done
 depends_on: [t02-preflight]
 touches:
   - .github/workflows/context.yml
@@ -10,7 +10,7 @@ lane: none
 gate: python3 -m unittest discover -s tests -v && python3 scripts/check_context.py && grep -q 'python3 scripts/plan_preflight.py --all' .github/workflows/context.yml && git diff --check
 claimed_by: ""
 claimed_at: ""
-evidence: ""
+evidence: "2026-12-04: python3 -m unittest discover -s tests -v (86 passed); python3 scripts/check_context.py passed; the workflow preflight grep and git diff --check passed."
 ---
 
 # CI runs the preflight on every plan
