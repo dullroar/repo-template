@@ -16,9 +16,9 @@ claimed_at: ""
 evidence: ""
 ---
 
-# Write the plan rules: preflight, the hook rule, a step that blocks for a cause outside the step
+# Write the plan rules: preflight, the hook rule, the contract rule, a step that blocks for a cause outside the step
 
-Read `plans/plan-preflight/goal.md` (the three faults) and `plan.md` section "Facts" first. Write in Simplified Technical English. Keep the text generic: no project names.
+Read `plans/plan-preflight/goal.md` (the four faults) and `plan.md` section "Facts" first. Write in Simplified Technical English. Keep the text generic: no project names.
 
 ## Change
 
@@ -26,9 +26,11 @@ Read `plans/plan-preflight/goal.md` (the three faults) and `plan.md` section "Fa
   - Before the first run of a plan, and after each change to `depends_on`, `touches`, `lane` or `gate`, run `python3 scripts/plan_preflight.py plans/<plan>`. CI runs it on every plan. The live control `plans.graph` sees only the steps that are ready now, so it cannot find these faults before the run.
   - Fix a preflight error with `depends_on`: put one step of the pair after the other. Do not remove a path from `touches` to pass the preflight. The driver fails a step that writes a file outside `touches`.
   - The hook rule: when step B adds something that code of an earlier step A already calls when it exists (a registry entry, a plug-in, a gate, a configuration key), B makes the tests of A see new behavior. Put the test files of A in the `touches` of B, and say in B which setup changes are allowed. Better: A writes its tests so that they already satisfy the hook.
+  - The same rule applies to a test of A that counts or lists items (for example "the catalog has 27 entities"). When B adds an item, that test fails. Put it in the `touches` of B, or make A test a minimum or a named item, not an exact count.
+  - The contract rule: when a step tells the worker to write a file in a shape that code of an earlier step reads or validates (a data folder, a file name, a column layout), check that this code accepts the shape before the run. If it does not, add a small step before it that changes that code. Do not let the worker work around the code in a test: the real command still fails.
   - A step that blocks for a cause outside the step (a plan-graph finding, a missing file in `touches`, a wrong dependency) is for the orchestrator or the operator, not for the worker. The worker writes the cause in "Resume notes" and sets `status: blocked`. It does not try again. See `docs/ralph-looper.md`.
 - `plans/for-each-plan/plan.md`: in section "Parallelism", add: "Run `python3 scripts/plan_preflight.py plans/<plan-name>` before the first run. It must pass." In section "Risks", add one example risk line for the hook rule.
-- `plans/for-each-plan/steps/00-step-template.md`: in the comment under `touches`, add one short line: if this step adds something that code of an earlier step calls, list the test files of that step here.
+- `plans/for-each-plan/steps/00-step-template.md`: in the comment under `touches`, add two short lines: if this step adds something that code of an earlier step calls or counts, list the test files of that step here; if this step writes files that code of an earlier step reads, make sure that code accepts them.
 - `docs/ralph-looper.md`: add a section `## When a step blocks for a cause outside the step`. Content:
   - Signs: a gate fails on a control that the step did not change (for example `plans.graph`), or the worker stops early with a note that the fix is outside `touches`. Short attempts (seconds, few calls) after the first are a sign.
   - The shim prints the findings under each `FAIL` line. Read them first.
