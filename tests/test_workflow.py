@@ -81,6 +81,13 @@ class WorkflowRules(unittest.TestCase):
         self.assertFalse(has_ci_profile("run: python3 scripts/check_context.py\n"))
         self.assertTrue(has_ci_profile(self.real))
 
+    def test_plan_preflight_follows_controls(self):
+        controls = re.search(r"(?m)^\s*run: python3 -m deterministic_controls check .*--profile ci.*$", self.real)
+        preflight = re.search(r"(?m)^\s*- name: Plan preflight\n\s+run: python3 scripts/plan_preflight\.py --all\s*$", self.real)
+        self.assertIsNotNone(controls, "missing pinned controls invocation")
+        self.assertIsNotNone(preflight, "missing plan preflight step")
+        self.assertLess(controls.start(), preflight.start())
+
     def test_triggers(self):
         for trigger in ("pull_request:", "push:", "workflow_dispatch:"):
             self.assertIn(trigger, self.real)
