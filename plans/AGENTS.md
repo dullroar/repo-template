@@ -21,5 +21,7 @@ Read the list. Open only the plans whose "Read me when" line matches your task.
 
 * [for-each-plan/plan.md](./for-each-plan/plan.md)
   Read me when: you want to see the format of a plan. (Template only. Copy this folder to start a plan.)
+* [plan-preflight/plan.md](./plan-preflight/plan.md)
+  Read me when: you add the static plan preflight check, make the check_context shim print findings, or change the plan rules for latent touch overlaps, shared lanes and hooks that a later step activates.
 
 <!-- END GENERATED INDEX -->
