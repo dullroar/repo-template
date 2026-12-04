@@ -67,6 +67,12 @@ Every repository has these directories. Add other directories when the project n
 - `steps/`: one Markdown file for each step. A step is small enough for a small model or agent to implement, test and verify alone.
 - A step file has front matter: `id`, `status`, `depends_on`, `touches`, `lane`, `gate`. A step is done only when its `evidence` is recorded.
 - Run each plan in its own Git worktree. Give each step its own worktree and branch where steps can run in parallel. Steps that run at the same time must not touch the same files.
+- Run `python3 scripts/plan_preflight.py plans/<plan>` before the first run and after any change to `depends_on`, `touches`, `lane` or `gate`. CI runs it on every plan. The live control `plans.graph` sees only the steps that are ready now. It does not see conflicts that can occur later.
+- Fix a preflight error with `depends_on`. Put one step of the pair after the other. Do not remove a path from `touches` to pass preflight. The driver fails a step that writes outside `touches`.
+- **Hook rule.** A later step can add a registry entry, plug-in, gate or configuration key that earlier code already calls when it exists. List the earlier test files in the later step's `touches`. State which setup changes are allowed. Prefer earlier tests that already satisfy the hook.
+- Apply the hook rule when earlier tests count or list items that a later step adds. Include the earlier test files in `touches`, or write those tests to check a minimum or a named item instead of an exact total or list.
+- **Contract rule.** If a step writes a file that earlier code reads or validates, check that the existing code accepts the required folder, name and format before the run. If it does not, add a small step to change that code first. Do not bypass the reader in a test. The real command would still fail.
+- If the cause is outside the step, the worker records it in "Resume notes", sets `status: blocked` and does not retry. The orchestrator or operator takes over. See [how to reopen the step](docs/ralph-looper.md#when-a-step-blocks-for-a-cause-outside-the-step).
 - The plan must work if an agent stops at any time (for example, no token budget). Another agent must be able to continue from the files in the repository alone. Record progress in the step files, not in chat.
 - Runtime output (logs, usage records, locks) goes outside the repository: `~/repo-work/<repo>/<plan>/` (`%USERPROFILE%\repo-work\<repo>\<plan>\` on Windows). Never track it.
 - `plans/AGENTS.md` is generated.
