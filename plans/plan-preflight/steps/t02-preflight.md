@@ -1,6 +1,6 @@
 ---
 id: t02-preflight
-status: pending
+status: done
 depends_on: []
 touches:
   - scripts/plan_preflight.py
@@ -12,7 +12,7 @@ lane: none
 gate: python3 -m unittest discover -s tests -v && python3 scripts/plan_preflight.py --all && python3 scripts/plan_preflight.py plans/plan-preflight && python3 scripts/check_context.py && python3 scripts/build_indexes.py --check && git diff --check
 claimed_by: ""
 claimed_at: ""
-evidence: ""
+evidence: "2026-12-04: The exact gate passed. All 81 unit tests passed. The latent overlap fixture returned 1 and reported s2/s3. See Verification."
 ---
 
 # Write `scripts/plan_preflight.py`: the static check of latent overlaps and shared lanes
@@ -59,6 +59,20 @@ The live check `plans.graph` looks only at the steps that are ready now. This sc
 
 Set `status: done`. Fill `evidence` with the gate command, the result and the date.
 If you cannot finish, write "Resume notes" below. Keep the status `in_progress`.
+
+## Verification
+
+On 2026-12-04, this command passed in the step worktree:
+
+```sh
+python3 -m unittest discover -s tests -v && python3 scripts/plan_preflight.py --all && python3 scripts/plan_preflight.py plans/plan-preflight && python3 scripts/check_context.py && python3 scripts/build_indexes.py --check && git diff --check
+```
+
+All 81 tests passed. Both preflight invocations reported zero errors.
+`python3 scripts/plan_preflight.py tests/fixtures/plan_preflight/latent-overlap`
+returned 1 and reported the touch overlap between `s2` and `s3`.
+The fixture files kept the `.md` suffix. The repository controls passed
+without treating them as active plans.
 
 ## Resume notes
 
