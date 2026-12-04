@@ -1,6 +1,6 @@
 ---
 id: t01-shim-findings
-status: pending
+status: done
 depends_on: []
 touches:
   - scripts/check_context.py
@@ -10,7 +10,7 @@ lane: none
 gate: python3 -m unittest discover -s tests -v && python3 scripts/check_context.py && python3 scripts/build_indexes.py --check && git diff --check
 claimed_by: ""
 claimed_at: ""
-evidence: ""
+evidence: "2026-12-04: python3 -m unittest discover -s tests -v (73 passed); python3 scripts/check_context.py (all checks passed); python3 scripts/build_indexes.py --check and git diff --check passed."
 ---
 
 # The shim prints the findings of each failed check
