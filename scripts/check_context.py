@@ -5,6 +5,7 @@ Run me when: I changed any context file, and before every pull request.
 
 deterministic-controls shim. It keeps the output lines and exit codes of the old template script:
 one line "ok   <script>" or "FAIL <script>" for each old check, exit 0 if all pass, exit 1 if a check fails.
+Print the findings below each failed check.
 It runs the library from a cached virtual environment for the pinned commit.
 Cache: $XDG_CACHE_HOME/deterministic-controls/<commit>/ (default ~/.cache/deterministic-controls/<commit>/).
 The first run needs the network. If the library cannot run, this script exits 2. It never passes then.
@@ -83,6 +84,41 @@ def ensure_environment(spec: str, commit: str) -> Path:
     return venv_python(target / "venv")
 
 
+def render(result: dict) -> tuple[list[str], bool]:
+    """Return the shim output lines and whether any check failed."""
+    checks = {check["check_id"]: check for check in result["checks"]}
+    lines: list[str] = []
+    failed = False
+    seen: set[str] = set()
+
+    def append_group(label: str, ids: list[str]) -> None:
+        nonlocal failed
+        failures = [checks[check_id] for check_id in ids if checks[check_id]["status"] != "passed"]
+        lines.append(f"{'FAIL' if failures else 'ok  '} {label}")
+        failed |= bool(failures)
+        findings = [finding for check in failures for finding in check.get("findings") or []]
+        for finding in findings[:20]:
+            severity = finding.get("severity", "-")
+            rule = finding.get("rule_id", "-")
+            path = finding.get("path") or "-"
+            line = finding.get("line")
+            if line is not None and path != "-":
+                path = f"{path}:{line}"
+            lines.append(f"  [{severity}] {rule} {path} {finding.get('message', '')}".rstrip())
+        if len(findings) > 20:
+            lines.append(f"  ... {len(findings) - 20} more "
+                         "(run: python3 -m deterministic_controls check --root . --profile ci --format text)")
+
+    for script, ids in GROUPS:
+        present = [check_id for check_id in ids if check_id in checks]
+        if present:
+            append_group(script, present)
+            seen.update(present)
+    for check_id in sorted(set(checks) - seen):
+        append_group(check_id, [check_id])
+    return lines, failed
+
+
 def main(argv: list[str]) -> int:
     root = Path(argv[0]) if argv else HERE.parent
     try:
@@ -101,23 +137,11 @@ def main(argv: list[str]) -> int:
         sys.stderr.write(proc.stderr)
         return fail(f"the library failed with exit code {proc.returncode}")
     try:
-        status = {c["check_id"]: c["status"] for c in json.loads(proc.stdout)["checks"]}
-    except (ValueError, KeyError, TypeError):
+        lines, failed = render(json.loads(proc.stdout))
+    except (ValueError, KeyError, TypeError, AttributeError):
         return fail("the library gave no valid result")
-    failed = False
-    seen: set[str] = set()
-    for script, ids in GROUPS:
-        present = [i for i in ids if i in status]
-        if not present:
-            continue
-        seen.update(present)
-        ok = all(status[i] in ("passed",) for i in present)
-        failed |= not ok
-        print(f"{'ok  ' if ok else 'FAIL'} {script}")
-    for check_id in sorted(set(status) - seen):
-        ok = status[check_id] == "passed"
-        failed |= not ok
-        print(f"{'ok  ' if ok else 'FAIL'} {check_id}")
+    for line in lines:
+        print(line)
     if proc.returncode == 1 and not failed:
         print("FAIL deterministic-controls")
         failed = True

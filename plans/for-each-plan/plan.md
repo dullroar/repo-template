@@ -20,6 +20,11 @@ Describe the approach in a few short paragraphs. Name the main decisions and why
 
 Name the steps that can run at the same time. They must not touch the same files.
 
+Run `python3 scripts/plan_preflight.py plans/<plan-name>` before the first run.
+It must pass.
+
 ## Risks
 
+- A later step adds a registry entry that earlier tests call or count. Include
+  those test files in the later step's `touches`. State which setup may change.
 - <Risk and how you handle it.>

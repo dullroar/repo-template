@@ -1,6 +1,6 @@
 ---
 id: t05-verify
-status: pending
+status: done
 depends_on: [t03-ci, t04-rules]
 touches:
   - plans/plan-preflight/records/verify.md
@@ -9,7 +9,7 @@ lane: none
 gate: python3 -m unittest discover -s tests -v && python3 scripts/check_context.py && python3 scripts/build_indexes.py --check && python3 scripts/plan_preflight.py --all && test -s plans/plan-preflight/records/verify.md && grep -q '^result: pass' plans/plan-preflight/records/verify.md && git diff --check
 claimed_by: ""
 claimed_at: ""
-evidence: ""
+evidence: "2026-12-04: exact t05 gate passed with 86 unit tests. Clean-clone checks passed. Unknown dependency and both live graph failures matched expected findings. See ../records/verify.md."
 ---
 
 # Verify the whole result and write the record
