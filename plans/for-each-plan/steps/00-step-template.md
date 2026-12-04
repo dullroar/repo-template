@@ -4,6 +4,8 @@ status: pending
 depends_on: []
 touches:
   - path/or/glob/this/step/will/change
+# If this step adds something earlier code calls or counts, list the earlier test files here.
+# If this step writes files earlier code reads, make sure that code accepts them.
 lane: none
 gate: exact command that proves this step is complete
 # Optional routing keys. Remove the "#" to use one. Old plans do not need them.

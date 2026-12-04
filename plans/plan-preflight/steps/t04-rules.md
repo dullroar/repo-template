@@ -1,6 +1,6 @@
 ---
 id: t04-rules
-status: pending
+status: done
 depends_on: [t01-shim-findings, t02-preflight]
 touches:
   - AGENTS.md
@@ -13,7 +13,7 @@ lane: none
 gate: python3 -m unittest discover -s tests -v && python3 scripts/check_context.py && python3 scripts/build_indexes.py --check && python3 scripts/plan_preflight.py --all && grep -q 'plan_preflight.py' AGENTS.md && grep -q 'plan_preflight.py' plans/for-each-plan/plan.md && grep -qi 'hook' AGENTS.md && grep -qi 'outside the step' docs/ralph-looper.md && git diff --check
 claimed_by: ""
 claimed_at: ""
-evidence: ""
+evidence: "2026-12-04: The exact gate passed in the step worktree. All 85 tests passed, context and index checks passed, and preflight found no errors."
 ---
 
 # Write the plan rules: preflight, the hook rule, the contract rule, a step that blocks for a cause outside the step
@@ -56,6 +56,18 @@ Read `plans/plan-preflight/goal.md` (the four faults) and `plan.md` section "Fac
 
 Set `status: done`. Fill `evidence` with the gate command, the result and the date.
 If you cannot finish, write "Resume notes" below. Keep the status `in_progress`.
+
+## Verification
+
+On 2026-12-04, the complete gate passed in the step worktree:
+
+```sh
+python3 -m unittest discover -s tests -v && python3 scripts/check_context.py && python3 scripts/build_indexes.py --check && python3 scripts/plan_preflight.py --all && grep -q 'plan_preflight.py' AGENTS.md && grep -q 'plan_preflight.py' plans/for-each-plan/plan.md && grep -qi 'hook' AGENTS.md && grep -qi 'outside the step' docs/ralph-looper.md && git diff --check
+```
+
+All 85 tests passed. The context and index checks passed. Preflight reported
+zero errors and zero notes for both plans. The routing index did not need a
+change after regeneration. The document index does not list sections.
 
 ## Resume notes
 
