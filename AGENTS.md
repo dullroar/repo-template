@@ -96,3 +96,37 @@ Run `python3 scripts/build_indexes.py` after any change to a memory, a plan or a
 ## Validation
 
 Run the smallest check that proves your change. For any change to Markdown, memory, plans or scripts, run `python3 scripts/check_context.py`.
+
+### Test setup and ownership
+
+- Load and validate shared immutable inputs once per run or isolated worker. Give each test its own mutable files, state and environment.
+- Check the existing assertion owner before you add a test. Preserve each distinct input, failure and execution boundary.
+- Before you retire an assertion, map it to a retained owner. Update the links from every requirement and gate that it covers.
+
+### Local and hosted verification
+
+Run the complete local test and context gate from the repository root.
+
+```sh
+set -e
+python3 scripts/secret_guard.py --tracked
+controls_bin=$(python3 -c 'from scripts.check_context import pinned, ensure_environment; print(ensure_environment(*pinned()).parent)')
+PATH="$controls_bin:$PATH" python3 -m deterministic_controls check --root . --profile ci --format json
+python3 scripts/plan_preflight.py --all
+PATH="$controls_bin:$PATH" python3 -c 'import deterministic_controls'
+PATH="$controls_bin:$PATH" python3 -m unittest discover -v -s tests
+python3 scripts/check_context.py
+```
+
+To mirror the PR-only range guard, run `python3 scripts/secret_guard.py --range "$BASE_SHA..$HEAD_SHA"` with the actual base and head commits. Record `git rev-parse HEAD` and the working tree status with the results. Verify the hosted workflow and required job conclusions on the exact PR head before merge. Treat missing, stale, skipped, neutral and failed evidence as distinct from success. Report test skips and their reasons. A required test or prerequisite that skips does not prove that it passed.
+
+Supply the PR number and workflow run ID for these hosted checks.
+
+```sh
+gh pr view "$PR_NUMBER" --json headRefOid,url
+gh pr checks "$PR_NUMBER"
+gh run view "$RUN_ID" --json headSha,status,conclusion,jobs,url
+gh run view "$RUN_ID" --log
+```
+
+Compare the PR head with the run head and the checkout SHA in the log. Check the required job names and conclusions. Recheck after the head changes.
