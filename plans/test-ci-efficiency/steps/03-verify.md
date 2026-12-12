@@ -1,6 +1,6 @@
 ---
 id: 03-verify
-status: pending
+status: done
 depends_on: [02-merge-evidence]
 touches:
   - memory/test-ci-efficiency.md
@@ -8,6 +8,9 @@ touches:
   - plans/test-ci-efficiency/verification.md
 lane: none
 gate: python3 scripts/check_context.py && python3 scripts/plan_preflight.py --all && python3 scripts/secret_guard.py --tracked
+claimed_by: codex gpt-6.1-terra
+claimed_at: "2026-12-12T17:07:13Z"
+evidence: gate passed 2026-12-12 (driver-verified)
 ---
 
 # Record coverage, measurements and maintenance rules
