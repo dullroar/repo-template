@@ -33,3 +33,7 @@ Use [ralph-looper](https://github.com/dullroar/ralph-looper). See [docs/ralph-lo
 ## License
 
 MIT. See [LICENSE](./LICENSE).
+
+## Acknowledgement
+
+Some ideas here were taken from [Ponytail](https://github.com/DietrichGebert/ponytail) with great gratitude.

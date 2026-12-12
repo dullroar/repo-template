@@ -27,6 +27,8 @@ Read the list. Run only the scripts whose "Run me when" line matches your task.
   Run me when: I want to prove the container or shell setup works. (Template only.)
 * [install_hooks.sh](./install_hooks.sh)
   Run me when: I cloned a repository, or the hooks are missing (check with --check).
+* [list_shortcuts.py](./list_shortcuts.py)
+  Run me when: I want to review annotated shortcuts in tracked source files.
 * [plan_preflight.py](./plan_preflight.py)
   Run me when: I wrote or changed a plan, before its first run, and in CI.
 * [prit-01-check.sh](./prit-01-check.sh)
