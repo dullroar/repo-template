@@ -1,0 +1,23 @@
+---
+id: 03-verify
+status: pending
+depends_on: [02-merge-evidence]
+touches:
+  - memory/test-ci-efficiency.md
+  - memory/AGENTS.md
+  - plans/test-ci-efficiency/verification.md
+lane: none
+gate: python3 scripts/check_context.py && python3 scripts/plan_preflight.py --all && python3 scripts/secret_guard.py --tracked
+---
+
+# Record coverage, measurements and maintenance rules
+
+Use prior gate evidence and run one full, clean template test discovery.
+Record counts, commands, outcomes, named producers and isolated fixture
+tests. Record actual baseline and equivalence findings. Distinguish the cost
+of running the previously omitted tests from the redundant setup removed.
+Write durable agent guidance in memory/ on complete coverage, once-only
+immutable setup, isolated mutable state, equivalent assertions, and current
+revision merge evidence. Include applicable repository commands and December
+2026 scope. Regenerate indexes. Note if a later hosted run is still needed
+for timing.

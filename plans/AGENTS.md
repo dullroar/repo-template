@@ -21,5 +21,7 @@ Read the list. Open only the plans whose "Read me when" line matches your task.
 
 * [for-each-plan/plan.md](./for-each-plan/plan.md)
   Read me when: you want to see the format of a plan. (Template only. Copy this folder to start a plan.)
+* [test-ci-efficiency/plan.md](./test-ci-efficiency/plan.md)
+  Read me when: you need to keep test coverage while removing redundant test and CI work.
 
 <!-- END GENERATED INDEX -->
