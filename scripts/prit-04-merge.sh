@@ -49,6 +49,8 @@ done
 echo "mergeable_state: $ms"
 [ "$ms" != "dirty" ] || die "PR #$n has merge conflicts. Resolve them first."
 
+verify_pr_evidence "$n" "$sha" "$branch" context
+
 # The host can return an error (502, 405 "already in progress", an empty reply) and still finish the
 # merge a little later. So an error here is not final: look at the PR before you decide. The call
 # carries the head SHA, so no other commit can be merged.
