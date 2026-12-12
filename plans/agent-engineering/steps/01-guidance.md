@@ -33,8 +33,5 @@ Record the gate result and the local inputs used to walk through each supported 
 - Commit: used `git show --stat 11adb40`; its parent is the base and `11adb40` is the head.
 - Branch range: used `git diff --stat b20065e 11adb40`, with `b20065e` as base and `11adb40` as head.
 - Completed plan: used `plans/archive/plan-preflight/goal.md` for acceptance and `plans/archive/plan-preflight/records/verify.md` for recorded evidence. Relevant implementation and callers require review for a complete finding.
+- Existing PR: the operator supplied a read-only packet for PR 11 with `refs.json` and `change.diff`. The base is `main` at `035f6573f6ed27da9e154f92d640fe07baf42936`; the head is `plan/plan-preflight` at `a7f8698b54c963236756aa8249d85bbe18422c1e`. The target scope is the supplied diff: preflight and context scripts, CI, rules, archived plan and evidence, fixtures and tests. The walkthrough identified the refs and changed paths. Host threads were outside its scope. It did not verify packet completeness against the host, review all changes, trace callers or run the PR tests.
 - These are input and scope walkthroughs, not a test of reviewer behavior or a full review of those targets.
-
-## Resume notes
-
-- Existing PR: no operator-supplied read-only PR snapshot, refs or host threads were available. The PR procedure was checked against its stated inputs, but an actual PR target was not walked through. An operator must supply the snapshot and refs to test it; report incomplete host thread collection when those threads are in scope.
