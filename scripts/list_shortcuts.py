@@ -4,7 +4,7 @@
 """List shortcut comments in tracked UTF-8 source files."""
 
 import argparse
-from pathlib import Path, PurePosixPath
+from pathlib import Path, PurePosixPath, PureWindowsPath
 import re
 import subprocess
 import sys
@@ -33,7 +33,7 @@ def main():
         filters = []
         for value in args.paths:
             path = PurePosixPath(value)
-            if path.is_absolute() or ".." in path.parts or "\\" in value:
+            if path.is_absolute() or PureWindowsPath(value).drive or ".." in path.parts or "\\" in value:
                 parser.error(f"path must be repository-relative: {value}")
             filters.append(path.as_posix().rstrip("/") or ".")
         tracked = subprocess.check_output(["git", "-C", str(root), "ls-files", "-z"])
@@ -45,6 +45,10 @@ def main():
             if comment is None:
                 continue
             path = root / name
+            # Do not read a symlink or follow a locally replaced parent directory.
+            if any((root / Path(*Path(name).parts[:i])).is_symlink()
+                   for i in range(1, len(Path(name).parts) + 1)):
+                continue
             if not path.resolve().is_relative_to(root) or not path.is_file():
                 continue
             data = path.read_bytes()

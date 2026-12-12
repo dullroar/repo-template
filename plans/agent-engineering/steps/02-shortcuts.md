@@ -23,6 +23,7 @@ Test valid, absent and malformed markers in a scratch Git repository, including 
 
 ## Evidence
 
-- Gate: `python3 tests/test_list_shortcuts.py && python3 scripts/build_indexes.py --check && python3 scripts/check_context.py` passed. Four tests ran.
+- Gate: `python3 tests/test_list_shortcuts.py && python3 scripts/build_indexes.py --check && python3 scripts/check_context.py` passed. Five tests ran.
 - Example report: `src/a.js:1: use memory | revisit: size exceeds 1 GB`.
 - The fixture changes a valid marker to an empty revisit condition. Check mode returns 1 and reports `sample.py:1: malformed shortcut marker`.
+- The fixtures also cover tracked symbolic links, a replaced parent directory and Windows drive-qualified path filters.

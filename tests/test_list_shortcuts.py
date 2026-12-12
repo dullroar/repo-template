@@ -69,10 +69,23 @@ class ShortcutReportTests(unittest.TestCase):
         self.assertEqual((result.returncode, result.stdout), (0, ""))
 
     def test_rejects_paths_outside_repository(self):
-        for path in ("../outside.py", "/outside.py"):
+        for path in ("../outside.py", "/outside.py", "C:/outside.py", "C:relative.py"):
             result = self.scan("--check", path)
             self.assertEqual(result.returncode, 2)
             self.assertIn("path must be repository-relative", result.stderr)
+
+    def test_skips_tracked_symlinks_and_symlinked_parents(self):
+        self.write("target.py", b"# shortcut: untracked target\n")
+        (self.root / "linked.py").symlink_to("target.py")
+        (self.root / "git-link.py").symlink_to(".git/config")
+        self.write("source/item.py", b"# normal file\n")
+        self.track("linked.py", "git-link.py", "source/item.py")
+        (self.root / "source/item.py").unlink()
+        (self.root / "source").rmdir()
+        self.write("redirect/item.py", b"# shortcut: redirected file\n")
+        (self.root / "source").symlink_to("redirect", target_is_directory=True)
+        result = self.scan("--check")
+        self.assertEqual((result.returncode, result.stdout), (0, ""))
 
 
 if __name__ == "__main__":
