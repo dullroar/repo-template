@@ -3,6 +3,7 @@
 Run me when: I change any scripts/prit-*.sh file or the prit skill.
 """
 import os
+import json
 import shutil
 import subprocess
 import tempfile
@@ -36,7 +37,12 @@ FAKE_GH = textwrap.dedent(
     done
     br() { local x=${1#*head=*:}; x=${x%%&*}; echo "${x//\//__}"; }
     case "$method $path" in
-      "GET repos/{owner}/{repo}") echo main ;;
+      "GET repos/{owner}/{repo}") if [ -n "$jq" ]; then echo main; else cat "$d/repo.json"; fi ;;
+      "GET repos/{owner}/{repo}/branches/"*) cat "$d/base.json" ;;
+      "GET repos/{owner}/{repo}/actions/workflows/context.yml/runs?"*) cat "$d/workflows.json" ;;
+      "GET repos/{owner}/{repo}/actions/runs/"*"/jobs?"*)
+        cat "$d/jobs.json"
+        [ ! -f "$d/workflows_after_jobs.json" ] || cp "$d/workflows_after_jobs.json" "$d/workflows.json" ;;
       "GET repos/{owner}/{repo}/pulls?head="*)
         b=$(br "$path")
         case "$path" in *state=open*) k=open ;; *) k=merged ;; esac
@@ -50,6 +56,7 @@ FAKE_GH = textwrap.dedent(
       "GET repos/{owner}/{repo}/commits/"*"/status") cat "$d/status" 2>/dev/null || echo none ;;
       "GET repos/{owner}/{repo}/pulls/"*)
         n=${path##*/}
+        if [ -z "$jq" ]; then cat "$d/pr.json"; exit; fi
         case "$jq" in
           *html_url*) echo "https://example.invalid/pr/$n" ;;
           *head.sha*) cat "$d/head_sha" ;;
@@ -79,17 +86,43 @@ def sh(args, cwd, env=None, check=True):
     return subprocess.run(args, cwd=cwd, env=env, text=True, capture_output=True, check=check)
 
 
+def setUpModule():
+    global SEED_TMP, SEED
+    SEED_TMP = tempfile.TemporaryDirectory(prefix="prit-seed-")
+    unittest.addModuleCleanup(SEED_TMP.cleanup)
+    SEED = Path(SEED_TMP.name)
+    (SEED / "gh_state").mkdir()
+    (SEED / "bin").mkdir()
+    gh = SEED / "bin" / "gh"
+    gh.write_text(FAKE_GH)
+    gh.chmod(0o755)
+    env = dict(os.environ, GIT_AUTHOR_NAME="t", GIT_AUTHOR_EMAIL="t@example.invalid",
+               GIT_COMMITTER_NAME="t", GIT_COMMITTER_EMAIL="t@example.invalid",
+               GIT_CONFIG_GLOBAL="/dev/null", GIT_CONFIG_SYSTEM="/dev/null")
+    remote = SEED / "remote.git"
+    sh(["git", "init", "--bare", "-b", "main", str(remote)], SEED, env)
+    repo = SEED / "work"
+    sh(["git", "clone", str(remote), str(repo)], SEED, env)
+    (repo / "a.txt").write_text("a\n")
+    sh(["git", "add", "."], repo, env)
+    sh(["git", "commit", "-m", "init"], repo, env)
+    sh(["git", "push", "origin", "HEAD:main"], repo, env)
+    sh(["git", "checkout", "-b", "feature/x"], repo, env)
+
+
+def copy_fixture(destination):
+    shutil.copytree(SEED, destination, dirs_exist_ok=True)
+    sh(["git", "remote", "set-url", "origin", str(destination / "remote.git")],
+       destination / "work")
+
+
 class PritBase(unittest.TestCase):
     def setUp(self):
         self.tmp = Path(tempfile.mkdtemp())
         self.addCleanup(shutil.rmtree, self.tmp, True)
         self.fake = self.tmp / "gh_state"
-        self.fake.mkdir()
+        copy_fixture(self.tmp)
         bindir = self.tmp / "bin"
-        bindir.mkdir()
-        gh = bindir / "gh"
-        gh.write_text(FAKE_GH)
-        gh.chmod(0o755)
         self.env = dict(
             os.environ,
             PATH=f"{bindir}:{os.environ['PATH']}",
@@ -104,16 +137,7 @@ class PritBase(unittest.TestCase):
             GIT_CONFIG_SYSTEM="/dev/null",
         )
         self.remote = self.tmp / "remote.git"
-        sh(["git", "init", "--bare", "-b", "main", str(self.remote)], self.tmp, self.env)
-        seed = self.tmp / "seed"
-        sh(["git", "clone", str(self.remote), str(seed)], self.tmp, self.env)
-        (seed / "a.txt").write_text("a\n")
-        sh(["git", "add", "."], seed, self.env)
-        sh(["git", "commit", "-m", "init"], seed, self.env)
-        sh(["git", "push", "origin", "HEAD:main"], seed, self.env)
         self.repo = self.tmp / "work"
-        sh(["git", "clone", str(self.remote), str(self.repo)], self.tmp, self.env)
-        sh(["git", "checkout", "-b", "feature/x"], self.repo, self.env)
 
     def git(self, *args, cwd=None):
         return sh(["git", *args], cwd or self.repo, self.env)
@@ -142,6 +166,16 @@ class PritBase(unittest.TestCase):
 
 
 class Check(PritBase):
+    def test_fixture_state_is_isolated(self):
+        other = self.tmp / "other-fixture"
+        copy_fixture(other)
+        self.git("push", "origin", "feature/x")
+        (self.fake / "runs").write_text("fail")
+        for root in (other, SEED):
+            heads = sh(["git", "--git-dir", str(root / "remote.git"), "branch", "--list"], self.tmp).stdout
+            self.assertNotIn("feature/x", heads)
+            self.assertFalse((root / "gh_state" / "runs").exists())
+
     def test_refuses_default_branch(self):
         self.git("checkout", "main")
         r = self.run_script("prit-01-check.sh")
@@ -247,6 +281,101 @@ class Merge(PritBase):
         (self.fake / "open_feature__x").write_text("7\n")
         (self.fake / "state_7").write_text("OPEN\n")
         (self.fake / "head_sha").write_text(self.git("rev-parse", "HEAD").stdout)
+        (self.fake / "runs").write_text("pass")
+        sha = self.git("rev-parse", "HEAD").stdout.strip()
+        base = self.git("rev-parse", "main").stdout.strip()
+        repo = {"full_name": "owner/repo", "default_branch": "main"}
+        pr = {"number": 7, "state": "open", "created_at": "2026-01-01T00:00:00Z",
+              "head": {"sha": sha, "ref": "feature/x", "repo": repo},
+              "base": {"sha": base, "ref": "main", "repo": repo}}
+        run = {"id": 42, "run_number": 3, "run_attempt": 1, "event": "pull_request",
+               "path": ".github/workflows/context.yml", "head_sha": sha,
+               "head_branch": "feature/x", "head_repository": repo, "pull_requests": [],
+               "created_at": "2026-01-02T00:00:00Z", "status": "completed", "conclusion": "success"}
+        job = {"name": "context", "run_id": 42, "head_sha": sha,
+               "status": "completed", "conclusion": "success"}
+        for name, value in (("repo", repo), ("pr", pr), ("base", {"commit": {"sha": base}}),
+                            ("workflows", [{"workflow_runs": [run]}]), ("jobs", [{"jobs": [job]}])):
+            (self.fake / (name + ".json")).write_text(json.dumps(value))
+
+    def mutate_json(self, name, mutate):
+        path = self.fake / (name + ".json")
+        data = json.loads(path.read_text())
+        mutate(data)
+        path.write_text(json.dumps(data))
+
+    def test_refuses_bad_workflow_evidence(self):
+        cases = [
+            ("workflows", lambda d: d[0]["workflow_runs"].clear()),
+            ("workflows", lambda d: d[0]["workflow_runs"][0].update(head_sha="0" * 40)),
+            ("workflows", lambda d: d[0]["workflow_runs"][0].update(conclusion="failure", run_attempt=2)),
+            ("workflows", lambda d: d[0]["workflow_runs"][0].update(path=".github/workflows/other.yml")),
+            ("workflows", lambda d: d[0]["workflow_runs"][0].update(created_at="2025-01-01T00:00:00Z")),
+            ("workflows", lambda d: d[0]["workflow_runs"].append(dict(d[0]["workflow_runs"][0], run_number=4, conclusion="failure"))),
+            ("jobs", lambda d: d[0]["jobs"].clear()),
+            ("jobs", lambda d: d[0]["jobs"][0].update(conclusion="skipped")),
+            ("jobs", lambda d: d[0]["jobs"].append(d[0]["jobs"][0])),
+            ("jobs", lambda d: d[0]["jobs"][0].update(run_id=99)),
+            ("pr", lambda d: d["base"].update(ref="other")),
+        ]
+        for name, mutate in cases:
+            with self.subTest(name=name, mutate=mutate):
+                self.open_pr() if not (self.fake / "pr.json").exists() else None
+                original = (self.fake / (name + ".json")).read_text()
+                self.mutate_json(name, mutate)
+                r = self.run_script("prit-04-merge.sh")
+                self.assertEqual(r.returncode, 1, r.stdout + r.stderr)
+                self.assertNotIn("-X PUT", self.calls())
+                (self.fake / (name + ".json")).write_text(original)
+
+    def test_populated_pr_association(self):
+        self.open_pr()
+        pr = json.loads((self.fake / "pr.json").read_text())
+        association = {"number": 7, "head": pr["head"], "base": pr["base"]}
+        self.mutate_json("workflows", lambda d: d[0]["workflow_runs"][0].update(pull_requests=[association]))
+        self.assertEqual(self.run_script("prit-04-merge.sh").returncode, 0)
+
+    def test_api_failure_and_malformed_json_refuse_merge(self):
+        self.open_pr()
+        for data in ("", "not json", "{}"):
+            (self.fake / "workflows.json").write_text(data)
+            r = self.run_script("prit-04-merge.sh")
+            self.assertEqual(r.returncode, 1)
+            self.assertNotIn("-X PUT", self.calls())
+
+    def test_no_commit_checks_refuses_after_retries(self):
+        self.open_pr()
+        (self.fake / "runs").write_text("none")
+        r = self.run_script("prit-04-merge.sh")
+        self.assertEqual(r.returncode, 1)
+        self.assertIn("no commit checks", r.stderr)
+        self.assertEqual(self.calls().count("/check-runs?"), 5)
+        self.assertNotIn("-X PUT", self.calls())
+
+    def test_new_attempt_during_verification_refuses_merge(self):
+        self.open_pr()
+        data = json.loads((self.fake / "workflows.json").read_text())
+        for status, conclusion in (("in_progress", None), ("completed", "success")):
+            with self.subTest(status=status):
+                data[0]["workflow_runs"][0].update(run_attempt=2, status=status, conclusion=conclusion)
+                (self.fake / "workflows_after_jobs.json").write_text(json.dumps(data))
+                r = self.run_script("prit-04-merge.sh")
+                self.assertEqual(r.returncode, 1)
+                self.assertNotIn("-X PUT", self.calls())
+                self.assertEqual(self.calls().count("branch=feature%2Fx"), 2)
+                (self.fake / "calls.log").unlink()
+                self.mutate_json("workflows", lambda d: d[0]["workflow_runs"][0].update(run_attempt=1, status="completed", conclusion="success"))
+
+    def test_base_must_be_ancestor(self):
+        self.open_pr()
+        self.git("checkout", "main")
+        self.commit_file("new-base.txt")
+        new_base = self.git("rev-parse", "HEAD").stdout.strip()
+        self.git("checkout", "feature/x")
+        self.mutate_json("base", lambda d: d["commit"].update(sha=new_base))
+        self.mutate_json("pr", lambda d: d["base"].update(sha=new_base))
+        self.assertEqual(self.run_script("prit-04-merge.sh").returncode, 1)
+        self.assertNotIn("-X PUT", self.calls())
 
     def test_no_pr(self):
         self.commit_file()
@@ -312,6 +441,7 @@ class Merge(PritBase):
         r = self.run_script("prit-04-merge.sh")
         self.assertEqual(r.returncode, 0, r.stderr)
         self.assertIn("pulls/7/merge -X PUT -f merge_method=squash", self.calls())
+        self.assertIn("-f sha=" + self.git("rev-parse", "HEAD").stdout.strip(), self.calls())
         self.assertNotIn("--admin", self.calls())
         self.assertNotIn("--delete-branch", self.calls())
 
