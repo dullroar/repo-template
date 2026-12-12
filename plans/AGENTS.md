@@ -19,8 +19,6 @@ Read the list. Open only the plans whose "Read me when" line matches your task.
 
 <!-- BEGIN GENERATED INDEX -->
 
-* [agent-engineering/plan.md](./agent-engineering/plan.md)
-  Read me when: you add the shared implementation and review guidance to repo-template.
 * [for-each-plan/plan.md](./for-each-plan/plan.md)
   Read me when: you want to see the format of a plan. (Template only. Copy this folder to start a plan.)
 
