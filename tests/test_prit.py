@@ -82,6 +82,7 @@ def sh(args, cwd, env=None, check=True):
 def setUpModule():
     global SEED_TMP, SEED
     SEED_TMP = tempfile.TemporaryDirectory(prefix="prit-seed-")
+    unittest.addModuleCleanup(SEED_TMP.cleanup)
     SEED = Path(SEED_TMP.name)
     (SEED / "gh_state").mkdir()
     (SEED / "bin").mkdir()
@@ -100,10 +101,6 @@ def setUpModule():
     sh(["git", "commit", "-m", "init"], repo, env)
     sh(["git", "push", "origin", "HEAD:main"], repo, env)
     sh(["git", "checkout", "-b", "feature/x"], repo, env)
-
-
-def tearDownModule():
-    SEED_TMP.cleanup()
 
 
 def copy_fixture(destination):

@@ -52,8 +52,15 @@ and which distinct tests and workflows still execute.
   full history.
 - The fresh and old smoke classes can skip when the library is missing. The
   old copy test can also skip when the adoption commit or its parent is
-  missing. CI now bootstraps and imports the pinned library and verifies that
-  history before discovery. The smoke tests use the same cached environment
-  as the controls command.
+  missing. CI bootstraps and imports the pinned library before discovery.
+  The smoke tests use the same cached environment as the controls command.
+  A repository created from this template does not have the template history,
+  so the old copy test may skip there. The template checkout uses full history
+  and exercises that test. Checkout does not persist credentials.
+- A scratch repository made from `git archive` and the current edits, with
+  one new root commit, passed 93 discovery tests with exactly one skip:
+  `OldCopyTest.test_old_copy_matches_after_adopt_apply` lacked template
+  history. Its pinned CI controls, tracked secret scan and plan preflight
+  passed. This is a local simulation, not a hosted workflow run.
 - The full gate passed locally. Hosted timing and execution are not yet
   measured. Verify them on the PR after this plan is integrated.

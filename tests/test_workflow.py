@@ -94,12 +94,12 @@ class WorkflowRules(unittest.TestCase):
 
     def test_full_head_and_complete_suite(self):
         self.assertIn("ref: ${{ github.event.pull_request.head.sha || github.sha }}", self.real)
+        self.assertIn("persist-credentials: false", self.real)
         self.assertEqual(self.real.count("python3 -m unittest discover -s tests"), 1)
         self.assertNotIn("python3 tests/test_list_shortcuts.py", self.real)
         self.assertIn("ensure_environment(*pinned())", self.real)
         self.assertIn("import deterministic_controls", self.real)
-        self.assertIn("plans/adopt-controls/goal.md", self.real)
-        self.assertIn('git rev-parse --verify "$added^"', self.real)
+        self.assertNotIn("plans/adopt-controls/goal.md", self.real)
 
 
 if __name__ == "__main__":
