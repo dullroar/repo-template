@@ -1,13 +1,13 @@
 ---
 id: 04-verify
-status: pending
+status: done
 depends_on: [03-guidance]
 touches:
   - "plans/test-ci-coverage/records/verification.md"
 lane: none
 gate: "test -s plans/test-ci-coverage/records/verification.md && python3 scripts/plan_preflight.py --all && git diff --check && python3 -m unittest discover -s tests"
 requirements: [R4]
-evidence: ""
+evidence: "Three paired local full gates and exact matching test and subtest identities. See records/verification.md. Exact hosted checks and report required before archive."
 ---
 
 # Prove coverage and pipeline parity
