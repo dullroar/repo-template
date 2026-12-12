@@ -1,6 +1,6 @@
 ---
 id: 01-guidance
-status: pending
+status: done
 depends_on: []
 touches:
   - AGENTS.md
@@ -9,6 +9,9 @@ touches:
   - .claude/skills/review/SKILL.md
 lane: none
 gate: cmp .agents/skills/review/SKILL.md .claude/skills/review/SKILL.md && grep -Fq 'Some ideas here were taken from [Ponytail](https://github.com/DietrichGebert/ponytail) with great gratitude.' README.md && python3 scripts/check_context.py
+claimed_by: codex gpt-6.1-terra
+claimed_at: "2026-12-12T15:53:53Z"
+evidence: gate passed 2026-12-12 (driver-verified)
 ---
 
 # Write a shared coding rule and a read-only review skill
