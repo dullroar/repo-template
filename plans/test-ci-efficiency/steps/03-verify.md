@@ -21,3 +21,12 @@ immutable setup, isolated mutable state, equivalent assertions, and current
 revision merge evidence. Include applicable repository commands and December
 2026 scope. Regenerate indexes. Note if a later hosted run is still needed
 for timing.
+
+## Evidence
+
+- The clean full-history candidate `46543f262379c8465bd25d2b04745dd32008a3ee`
+  passed `python3 -m unittest discover -s tests`: 99 tests, no skips, 11.150
+  seconds. See [verification](../verification.md) for counts, retained checks,
+  setup isolation, prior measurements and the hosted timing gap.
+- Added durable guidance in `memory/test-ci-efficiency.md` and regenerated
+  the memory index with `python3 scripts/build_indexes.py`.
