@@ -32,6 +32,8 @@ jobs:
         run: python3 -m deterministic_controls check --root . --profile ci --format json --report "$RUNNER_TEMP/controls.json"
       - name: Plan preflight
         run: python3 scripts/plan_preflight.py --all
+      - name: Test shortcut report
+        run: python3 tests/test_list_shortcuts.py
       - name: Upload the controls report
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2

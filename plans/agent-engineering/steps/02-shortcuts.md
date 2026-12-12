@@ -20,3 +20,9 @@ Use a single source comment convention. For example, `# shortcut: load all rows 
 Implement `scripts/list_shortcuts.py` with Git and the Python standard library. Read tracked text files with supported source extensions. Honor explicit repository-relative path filters. Skip binary files and paths outside the repository. Produce a stable, sorted report with relative file, line, limitation and revisit condition. Report malformed markers with their locations. A clean tree with no markers is valid. Provide an explicit check mode that fails on malformed markers. Describe that mode as opt-in for a target repository. Run the scanner’s tests in template CI.
 
 Test valid, absent and malformed markers in a scratch Git repository, including empty revisit conditions, ignored or binary files, and a path filter that selects no tracked source files. Mutate a valid sample to remove the condition and show that check mode fails for the intended reason. Run the clean case as well. Link the short guide from `docs/README.md` and regenerate the scripts index. Record the gate result and report example.
+
+## Evidence
+
+- Gate: `python3 tests/test_list_shortcuts.py && python3 scripts/build_indexes.py --check && python3 scripts/check_context.py` passed. Four tests ran.
+- Example report: `src/a.js:1: use memory | revisit: size exceeds 1 GB`.
+- The fixture changes a valid marker to an empty revisit condition. Check mode returns 1 and reports `sample.py:1: malformed shortcut marker`.
