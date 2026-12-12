@@ -31,3 +31,29 @@ into an isolated temporary location for each test. Bound cleanup to scratch
 directories. Check that tests which write refs cannot affect another case.
 Keep fake service state isolated. Record baseline and after timings, counts,
 and which distinct tests and workflows still execute.
+
+## Evidence
+
+- The baseline has 91 discovery tests in 10.32 seconds and 38 focused
+  `/prit` tests with a 3.75 second median. See [baseline](../baseline.md).
+- One module seed replaces repeated bare init, seed clone, commit, push and
+  work clone operations. Each case copies the seed once. A new test changes
+  one copied remote and fake host state, then checks the seed and another
+  copy. Copies do not use shared Git object hard links.
+- Three warm focused runs passed 39 tests in 2.97, 2.87 and 2.91 seconds
+  wall time. The median is 2.91 seconds. One local full discovery run passed
+  93 tests in 9.588 seconds, with no skips. These samples do not measure
+  hosted CI and include two new tests.
+- Discovery runs the shortcut, preflight, workflow, `/prit`, secret guard,
+  context shim and fresh and old copy smoke tests. It replaces only the
+  separate shortcut test command. The single context workflow still runs
+  both tracked-file and PR commit-range secret scans, the pinned CI controls,
+  plan preflight and report upload. The PR checkout uses the head SHA and
+  full history.
+- The fresh and old smoke classes can skip when the library is missing. The
+  old copy test can also skip when the adoption commit or its parent is
+  missing. CI now bootstraps and imports the pinned library and verifies that
+  history before discovery. The smoke tests use the same cached environment
+  as the controls command.
+- The full gate passed locally. Hosted timing and execution are not yet
+  measured. Verify them on the PR after this plan is integrated.

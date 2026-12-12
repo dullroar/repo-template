@@ -92,6 +92,15 @@ class WorkflowRules(unittest.TestCase):
         for trigger in ("pull_request:", "push:", "workflow_dispatch:"):
             self.assertIn(trigger, self.real)
 
+    def test_full_head_and_complete_suite(self):
+        self.assertIn("ref: ${{ github.event.pull_request.head.sha || github.sha }}", self.real)
+        self.assertEqual(self.real.count("python3 -m unittest discover -s tests"), 1)
+        self.assertNotIn("python3 tests/test_list_shortcuts.py", self.real)
+        self.assertIn("ensure_environment(*pinned())", self.real)
+        self.assertIn("import deterministic_controls", self.real)
+        self.assertIn("plans/adopt-controls/goal.md", self.real)
+        self.assertIn('git rev-parse --verify "$added^"', self.real)
+
 
 if __name__ == "__main__":
     unittest.main()
