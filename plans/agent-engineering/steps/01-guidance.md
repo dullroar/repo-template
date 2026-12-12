@@ -24,3 +24,17 @@ Add this sentence in an acknowledgement in `README.md`.
 > Some ideas here were taken from [Ponytail](https://github.com/DietrichGebert/ponytail) with great gratitude.
 
 Record the gate result and the local inputs used to walk through each supported review target. Use Resume notes for any untested target.
+
+## Evidence
+
+- Starting revision: `98443786b521fac5515cdbfd97d45186837667ae` on `step/agent-engineering/01-guidance`.
+- The gate in front matter exited 0. The skill copies match, the acknowledgement is present, and all context checks passed.
+- Local changes: used `git status --short` and `git diff -- AGENTS.md README.md` at the starting revision. Status identified both untracked skill paths, which require direct inspection. There were no staged changes.
+- Commit: used `git show --stat 11adb40`; its parent is the base and `11adb40` is the head.
+- Branch range: used `git diff --stat b20065e 11adb40`, with `b20065e` as base and `11adb40` as head.
+- Completed plan: used `plans/archive/plan-preflight/goal.md` for acceptance and `plans/archive/plan-preflight/records/verify.md` for recorded evidence. Relevant implementation and callers require review for a complete finding.
+- These are input and scope walkthroughs, not a test of reviewer behavior or a full review of those targets.
+
+## Resume notes
+
+- Existing PR: no operator-supplied read-only PR snapshot, refs or host threads were available. The PR procedure was checked against its stated inputs, but an actual PR target was not walked through. An operator must supply the snapshot and refs to test it; report incomplete host thread collection when those threads are in scope.
