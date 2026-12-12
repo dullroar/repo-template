@@ -79,17 +79,43 @@ def sh(args, cwd, env=None, check=True):
     return subprocess.run(args, cwd=cwd, env=env, text=True, capture_output=True, check=check)
 
 
+def setUpModule():
+    global SEED_TMP, SEED
+    SEED_TMP = tempfile.TemporaryDirectory(prefix="prit-seed-")
+    unittest.addModuleCleanup(SEED_TMP.cleanup)
+    SEED = Path(SEED_TMP.name)
+    (SEED / "gh_state").mkdir()
+    (SEED / "bin").mkdir()
+    gh = SEED / "bin" / "gh"
+    gh.write_text(FAKE_GH)
+    gh.chmod(0o755)
+    env = dict(os.environ, GIT_AUTHOR_NAME="t", GIT_AUTHOR_EMAIL="t@example.invalid",
+               GIT_COMMITTER_NAME="t", GIT_COMMITTER_EMAIL="t@example.invalid",
+               GIT_CONFIG_GLOBAL="/dev/null", GIT_CONFIG_SYSTEM="/dev/null")
+    remote = SEED / "remote.git"
+    sh(["git", "init", "--bare", "-b", "main", str(remote)], SEED, env)
+    repo = SEED / "work"
+    sh(["git", "clone", str(remote), str(repo)], SEED, env)
+    (repo / "a.txt").write_text("a\n")
+    sh(["git", "add", "."], repo, env)
+    sh(["git", "commit", "-m", "init"], repo, env)
+    sh(["git", "push", "origin", "HEAD:main"], repo, env)
+    sh(["git", "checkout", "-b", "feature/x"], repo, env)
+
+
+def copy_fixture(destination):
+    shutil.copytree(SEED, destination, dirs_exist_ok=True)
+    sh(["git", "remote", "set-url", "origin", str(destination / "remote.git")],
+       destination / "work")
+
+
 class PritBase(unittest.TestCase):
     def setUp(self):
         self.tmp = Path(tempfile.mkdtemp())
         self.addCleanup(shutil.rmtree, self.tmp, True)
         self.fake = self.tmp / "gh_state"
-        self.fake.mkdir()
+        copy_fixture(self.tmp)
         bindir = self.tmp / "bin"
-        bindir.mkdir()
-        gh = bindir / "gh"
-        gh.write_text(FAKE_GH)
-        gh.chmod(0o755)
         self.env = dict(
             os.environ,
             PATH=f"{bindir}:{os.environ['PATH']}",
@@ -104,16 +130,7 @@ class PritBase(unittest.TestCase):
             GIT_CONFIG_SYSTEM="/dev/null",
         )
         self.remote = self.tmp / "remote.git"
-        sh(["git", "init", "--bare", "-b", "main", str(self.remote)], self.tmp, self.env)
-        seed = self.tmp / "seed"
-        sh(["git", "clone", str(self.remote), str(seed)], self.tmp, self.env)
-        (seed / "a.txt").write_text("a\n")
-        sh(["git", "add", "."], seed, self.env)
-        sh(["git", "commit", "-m", "init"], seed, self.env)
-        sh(["git", "push", "origin", "HEAD:main"], seed, self.env)
         self.repo = self.tmp / "work"
-        sh(["git", "clone", str(self.remote), str(self.repo)], self.tmp, self.env)
-        sh(["git", "checkout", "-b", "feature/x"], self.repo, self.env)
 
     def git(self, *args, cwd=None):
         return sh(["git", *args], cwd or self.repo, self.env)
@@ -142,6 +159,16 @@ class PritBase(unittest.TestCase):
 
 
 class Check(PritBase):
+    def test_fixture_state_is_isolated(self):
+        other = self.tmp / "other-fixture"
+        copy_fixture(other)
+        self.git("push", "origin", "feature/x")
+        (self.fake / "runs").write_text("fail")
+        for root in (other, SEED):
+            heads = sh(["git", "--git-dir", str(root / "remote.git"), "branch", "--list"], self.tmp).stdout
+            self.assertNotIn("feature/x", heads)
+            self.assertFalse((root / "gh_state" / "runs").exists())
+
     def test_refuses_default_branch(self):
         self.git("checkout", "main")
         r = self.run_script("prit-01-check.sh")
