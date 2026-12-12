@@ -1,6 +1,6 @@
 ---
 id: 02-shortcuts
-status: pending
+status: done
 depends_on: []
 touches:
   - docs/shortcuts.md
@@ -11,6 +11,9 @@ touches:
   - .github/workflows/context.yml
 lane: none
 gate: python3 tests/test_list_shortcuts.py && python3 scripts/build_indexes.py --check && python3 scripts/check_context.py
+claimed_by: codex gpt-6.1-terra
+claimed_at: "2026-12-12T15:54:03Z"
+evidence: gate passed 2026-12-12 (driver-verified)
 ---
 
 # Report intentional shortcuts and their revisit conditions
