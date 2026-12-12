@@ -17,5 +17,7 @@ Read the list. Open only the files whose "Read me when" line matches your task.
 
 * [example-memory.md](./example-memory.md)
   Read me when: you want to see the format of a memory file. (Template only. Delete this file in new repositories.)
+* [test-ci-efficiency.md](./test-ci-efficiency.md)
+  Read me when: you change test setup, CI coverage or merge evidence.
 
 <!-- END GENERATED INDEX -->
