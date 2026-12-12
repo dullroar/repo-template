@@ -40,7 +40,9 @@ FAKE_GH = textwrap.dedent(
       "GET repos/{owner}/{repo}") if [ -n "$jq" ]; then echo main; else cat "$d/repo.json"; fi ;;
       "GET repos/{owner}/{repo}/branches/"*) cat "$d/base.json" ;;
       "GET repos/{owner}/{repo}/actions/workflows/context.yml/runs?"*) cat "$d/workflows.json" ;;
-      "GET repos/{owner}/{repo}/actions/runs/"*"/jobs?"*) cat "$d/jobs.json" ;;
+      "GET repos/{owner}/{repo}/actions/runs/"*"/jobs?"*)
+        cat "$d/jobs.json"
+        [ ! -f "$d/workflows_after_jobs.json" ] || cp "$d/workflows_after_jobs.json" "$d/workflows.json" ;;
       "GET repos/{owner}/{repo}/pulls?head="*)
         b=$(br "$path")
         case "$path" in *state=open*) k=open ;; *) k=merged ;; esac
@@ -279,6 +281,7 @@ class Merge(PritBase):
         (self.fake / "open_feature__x").write_text("7\n")
         (self.fake / "state_7").write_text("OPEN\n")
         (self.fake / "head_sha").write_text(self.git("rev-parse", "HEAD").stdout)
+        (self.fake / "runs").write_text("pass")
         sha = self.git("rev-parse", "HEAD").stdout.strip()
         base = self.git("rev-parse", "main").stdout.strip()
         repo = {"full_name": "owner/repo", "default_branch": "main"}
@@ -339,6 +342,29 @@ class Merge(PritBase):
             r = self.run_script("prit-04-merge.sh")
             self.assertEqual(r.returncode, 1)
             self.assertNotIn("-X PUT", self.calls())
+
+    def test_no_commit_checks_refuses_after_retries(self):
+        self.open_pr()
+        (self.fake / "runs").write_text("none")
+        r = self.run_script("prit-04-merge.sh")
+        self.assertEqual(r.returncode, 1)
+        self.assertIn("no commit checks", r.stderr)
+        self.assertEqual(self.calls().count("/check-runs?"), 5)
+        self.assertNotIn("-X PUT", self.calls())
+
+    def test_new_attempt_during_verification_refuses_merge(self):
+        self.open_pr()
+        data = json.loads((self.fake / "workflows.json").read_text())
+        for status, conclusion in (("in_progress", None), ("completed", "success")):
+            with self.subTest(status=status):
+                data[0]["workflow_runs"][0].update(run_attempt=2, status=status, conclusion=conclusion)
+                (self.fake / "workflows_after_jobs.json").write_text(json.dumps(data))
+                r = self.run_script("prit-04-merge.sh")
+                self.assertEqual(r.returncode, 1)
+                self.assertNotIn("-X PUT", self.calls())
+                self.assertEqual(self.calls().count("branch=feature%2Fx"), 2)
+                (self.fake / "calls.log").unlink()
+                self.mutate_json("workflows", lambda d: d[0]["workflow_runs"][0].update(run_attempt=1, status="completed", conclusion="success"))
 
     def test_base_must_be_ancestor(self):
         self.open_pr()

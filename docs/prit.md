@@ -35,10 +35,10 @@ default branch commit must be an ancestor of the PR head. The helper requires
 the latest matching `context.yml` pull request run and its `context` job to
 finish successfully for that head. It verifies the run attempt and PR identity.
 An empty run association is accepted only for a run created after the PR.
-Missing or invalid evidence blocks the merge. If a partial rerun does not
+Missing commit checks or invalid evidence blocks the merge. If a partial rerun does not
 provide all required jobs in its attempt, run the full workflow again.
 
-The helper rechecks the PR and default branch before the merge request and
+The helper rechecks the PR, default branch and latest workflow attempt before the merge request and
 passes the head SHA to GitHub. The base can still change between that check and
 the request. A strict latest-base branch rule is necessary to close that race.
 The local repository must have the current base commit for the ancestry check.

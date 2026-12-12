@@ -109,6 +109,7 @@ import json
 from datetime import datetime
 import subprocess
 import sys
+from urllib.parse import quote
 
 number, sha, branch, *required = sys.argv[1:]
 root = 'repos/{owner}/{repo}'
@@ -139,11 +140,8 @@ def snapshot():
     insist(created.utcoffset() is not None, 'invalid PR creation time')
     return name, base, current, created
 
-try:
-    insist(required and len(set(required)) == len(required), 'invalid required job names')
-    name, base, current, created = snapshot()
-    subprocess.run(['git', 'merge-base', '--is-ancestor', current, sha], check=True, capture_output=True)
-    pages = api('/actions/workflows/context.yml/runs?event=pull_request&per_page=100', True)
+def latest_run(name, base, current, created):
+    pages = api('/actions/workflows/context.yml/runs?event=pull_request&per_page=100&branch=' + quote(branch, safe=''), True)
     insist(isinstance(pages, list) and pages, 'missing workflow runs')
     runs = []
     for page in pages:
@@ -174,6 +172,13 @@ try:
     if run['pull_requests']:
         p = next(p for p in run['pull_requests'] if p['number'] == int(number))
         insist(p['head']['ref'] == branch and p['head']['sha'] == sha and p['base']['ref'] == base and p['base']['sha'] == current, 'PR association differs')
+    return run
+
+try:
+    insist(required and len(set(required)) == len(required), 'invalid required job names')
+    name, base, current, created = snapshot()
+    subprocess.run(['git', 'merge-base', '--is-ancestor', current, sha], check=True, capture_output=True)
+    run = latest_run(name, base, current, created)
     pages = api('/actions/runs/%s/attempts/%s/jobs?per_page=100' % (run['id'], run['run_attempt']), True)
     insist(isinstance(pages, list) and pages, 'missing jobs')
     jobs = []
@@ -186,6 +191,9 @@ try:
         job = matches[0]
         insist(job['run_id'] == run['id'] and job['head_sha'] == sha and job['status'] == 'completed' and job['conclusion'] == 'success', 'required job did not succeed: ' + job_name)
     insist(snapshot() == (name, base, current, created), 'PR or base changed during verification')
+    latest = latest_run(name, base, current, created)
+    insist((latest['id'], latest['run_number'], latest['run_attempt']) ==
+           (run['id'], run['run_number'], run['run_attempt']), 'workflow run changed during verification')
     print('workflow: current successful run and required jobs')
 except (ValueError, KeyError, TypeError, AttributeError, IndexError, subprocess.SubprocessError, OSError) as exc:
     print('prit: cannot verify PR evidence: ' + str(exc), file=sys.stderr)
