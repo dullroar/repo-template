@@ -1,6 +1,6 @@
 ---
 id: 01-ci-fixtures
-status: pending
+status: done
 depends_on: []
 touches:
   - .github/workflows/context.yml
@@ -8,6 +8,9 @@ touches:
   - tests/test_workflow.py
 lane: none
 gate: python3 -m unittest discover -s tests && python3 scripts/check_context.py && python3 scripts/plan_preflight.py --all
+claimed_by: codex gpt-6.1-terra
+claimed_at: "2026-12-12T16:59:54Z"
+evidence: gate passed 2026-12-12 (driver-verified)
 ---
 
 # Cover the shipped template while sharing setup
