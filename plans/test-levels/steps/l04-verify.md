@@ -1,6 +1,6 @@
 ---
 id: l04-verify
-status: pending
+status: done
 depends_on: [l03-rules]
 touches:
   - plans/test-levels/records/verify.md
@@ -9,9 +9,9 @@ lane: none
 agent: script
 run: bash plans/test-levels/tools/verify_fresh.sh
 gate: test -s plans/test-levels/records/verify.md && grep -q '^verdict: fresh$' plans/test-levels/records/verify.md && grep -Eq '^runner-commit: [0-9a-f]{40}$' plans/test-levels/records/verify.md && grep -Eq '^verified-head: [0-9a-f]{40}$' plans/test-levels/records/verify.md && python3 -m unittest discover -s tests && python3 scripts/build_indexes.py --check && python3 scripts/check_context.py && git diff --check
-claimed_by: ""
-claimed_at: ""
-evidence: ""
+claimed_by: script cli-default
+claimed_at: "2026-12-15T03:41:27Z"
+evidence: gate passed 2026-12-15 at tree 59a25323cdce (driver-verified)
 ---
 
 # Check the plan head in a fresh repository with the runner
