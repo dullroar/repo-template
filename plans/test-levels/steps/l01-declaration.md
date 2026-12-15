@@ -1,6 +1,6 @@
 ---
 id: l01-declaration
-status: pending
+status: in_progress
 depends_on: []
 touches:
   - test-levels.toml
@@ -66,4 +66,7 @@ If you cannot finish, write "Resume notes" below. Keep the status `in_progress`.
 
 ## Resume notes
 
-(none)
+- Revision: `5ae6dfd` (work commit).
+- Ran, all passed: `python3 tests/test_levels_parity.py` (12 tests), `python3 scripts/build_indexes.py --check`, `python3 scripts/plan_preflight.py plans/test-levels` (0 errors), `python3 scripts/check_context.py`, `python3 -m unittest discover -s tests` (111 tests, OK).
+- Skipped: `git diff --check` as part of one chained gate call (Bash denied the chain); not run separately before the commit. The driver runs the gate again.
+- Skipped: the validator of the runner (`ralph-looper`). Step `l04-verify` runs it.
