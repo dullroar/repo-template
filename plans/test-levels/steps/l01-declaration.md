@@ -1,6 +1,6 @@
 ---
 id: l01-declaration
-status: in_progress
+status: done
 depends_on: []
 touches:
   - test-levels.toml
@@ -9,9 +9,9 @@ touches:
   - plans/test-levels/steps/l01-declaration.md
 lane: none
 gate: python3 tests/test_levels_parity.py && python3 scripts/build_indexes.py --check && python3 scripts/plan_preflight.py plans/test-levels && python3 scripts/check_context.py && git diff --check
-claimed_by: ""
-claimed_at: ""
-evidence: ""
+claimed_by: claude cli-default
+claimed_at: "2026-12-15T03:36:54Z"
+evidence: gate passed 2026-12-15 at tree 72d4b16be8df (driver-verified)
 ---
 
 # Declare the test levels of the template and test them against the workflow
