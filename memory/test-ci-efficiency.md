@@ -19,5 +19,10 @@ These practices apply to this template as of mid-December 2026.
   `python3 scripts/check_context.py` and `python3 scripts/plan_preflight.py --all`
   for context and plan checks. Use `python3 scripts/secret_guard.py --tracked`
   for tracked files; the PR commit-range scan has a different input.
+- The `full` level of `test-levels.toml` equals the local gate in `AGENTS.md`.
+  `tests/test_levels_parity.py` compares it with the workflow. Run it after any
+  change to the workflow or the declaration.
+- A step gate is focused. The full suite runs at acceptance. Do not add the
+  full suite to the gate of each step.
 - Full template history and the pinned controls library are needed for all
   smoke tests. A new repository can lack the template adoption history.

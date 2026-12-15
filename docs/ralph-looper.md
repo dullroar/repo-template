@@ -22,9 +22,14 @@ On Windows, use `%USERPROFILE%\repo-work\<repo>\<plan>\`.
 1. The loop makes a branch `plan/<plan>`.
 2. It picks a ready step. A step is ready when all steps in `depends_on` are done.
 3. It makes a worktree and a branch for the step. An agent works there.
-4. The agent runs the step `gate` command and records `evidence`.
-5. The loop merges the step into `plan/<plan>`.
-6. The loop writes a usage block to `driver.out` (agent, model, tokens, cost where known).
+4. The agent runs the focused `gate` of the step and records `evidence`.
+5. If the step changed a path that `test-levels.toml` marks as sensitive, or the step file has `test_level`, the loop runs the owed level before the merge.
+6. The loop merges the step into `plan/<plan>`.
+7. After a batch of merged steps, the loop can run the regression level (`regression_every` in `loop.yaml`).
+8. When all steps are done, the loop runs the `full` level on the plan head. This is acceptance. A failed check ends the run with exit code 13.
+9. The loop writes a usage block to `driver.out` (agent, model, tokens, cost where known).
+
+A repository without `test-levels.toml` runs as before. The option `--evidence` prints whether the evidence of the plan head is fresh, stale or missing. For more detail, see the [planner guide of the runner](https://github.com/dullroar/ralph-looper/blob/main/docs/planning.md#the-test-schedule).
 
 ## Stop and restart
 
