@@ -8,9 +8,9 @@ touches:
   - plans/test-levels/steps/l02-plan-templates.md
 lane: none
 gate: grep -q '^## Test schedule' plans/for-each-plan/plan.md && grep -q 'test_level' plans/for-each-plan/steps/00-step-template.md && grep -q 'tests that prove' plans/for-each-plan/steps/00-step-template.md && python3 -m unittest discover -s tests -p 'test_template_smoke.py' && python3 scripts/plan_preflight.py --all && python3 scripts/check_context.py && git diff --check
-claimed_by: ""
-claimed_at: ""
-evidence: "Gate run as separate commands on 2026-12-14, all passed: grep checks for '## Test schedule', 'test_level', 'tests that prove'; unittest test_template_smoke.py (2 tests OK); plan_preflight.py --all (0 errors); check_context.py (all ok); git diff --check (clean). No check skipped."
+claimed_by: claude cli-default
+claimed_at: "2026-12-15T03:37:24Z"
+evidence: gate passed 2026-12-15 at tree e4d11e3e63bc (driver-verified)
 ---
 
 # Put the test schedule in the plan templates
