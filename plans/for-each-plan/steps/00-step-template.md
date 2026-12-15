@@ -15,6 +15,8 @@ gate: exact command that proves this step is complete
 # tier: light
 # acceptance_controls: [check-id-1, check-id-2]
 #   Use IDs from the catalog: python3 -m deterministic_controls list
+# test_level: regression | full
+#   Optional. Ask for a broader level than the escalate rules of test-levels.toml give. A lower value never lowers the result.
 claimed_by: ""
 claimed_at: ""
 evidence: ""
@@ -50,6 +52,7 @@ file. Do not write a secret or a personal name in the record.
 
 ## Done when
 
+- The tests that prove this step: <test files or test IDs>.
 - <An observable result.>
 
 ## Record
