@@ -1,11 +1,13 @@
 ---
 id: l04-verify
-status: blocked
+status: pending
 depends_on: [l03-rules]
 touches:
   - plans/test-levels/records/verify.md
   - plans/test-levels/steps/l04-verify.md
 lane: none
+agent: script
+run: bash plans/test-levels/tools/verify_fresh.sh
 gate: test -s plans/test-levels/records/verify.md && grep -q '^verdict: fresh$' plans/test-levels/records/verify.md && grep -Eq '^runner-commit: [0-9a-f]{40}$' plans/test-levels/records/verify.md && grep -Eq '^verified-head: [0-9a-f]{40}$' plans/test-levels/records/verify.md && python3 -m unittest discover -s tests && python3 scripts/build_indexes.py --check && python3 scripts/check_context.py && git diff --check
 claimed_by: ""
 claimed_at: ""
@@ -54,4 +56,4 @@ If you cannot finish, write "Resume notes" below. Keep the status `in_progress`.
 
 ## Resume notes
 
-Operator note (attempt 1 was blocked by its own commands, not by the host): Bash works. The allowlist refuses `printenv` and any command that expands a variable such as `$RALPH_RUNNER`. Read the variables with `env` (for example `env` alone, then read the line) or with `python3 -c "import os; print(os.environ['RALPH_RUNNER'])"`. Then write the literal path into each later command. `git`, `python3`, `bash`, `ls`, `cat` and `grep` are allowed with literal arguments. Do the step in full.
+Operator amendment: this step is a `script` step now. Its work is a fixed list of commands on the runner checkout and on a scratch clone, both outside the step worktree. A model worker cannot reach them under its permissions (two attempts were blocked: `printenv`, `$VAR` expansion, and `ls`/`mkdir` outside the worktree). The rollout rule says to use a script for work that a command can do. `plans/test-levels/tools/verify_fresh.sh` runs items 1 to 6 of "Change" and writes the record of item 7. The gate is unchanged.
