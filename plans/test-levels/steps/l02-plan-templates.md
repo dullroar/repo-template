@@ -1,6 +1,6 @@
 ---
 id: l02-plan-templates
-status: pending
+status: done
 depends_on: [l01-declaration]
 touches:
   - plans/for-each-plan/plan.md
@@ -10,7 +10,7 @@ lane: none
 gate: grep -q '^## Test schedule' plans/for-each-plan/plan.md && grep -q 'test_level' plans/for-each-plan/steps/00-step-template.md && grep -q 'tests that prove' plans/for-each-plan/steps/00-step-template.md && python3 -m unittest discover -s tests -p 'test_template_smoke.py' && python3 scripts/plan_preflight.py --all && python3 scripts/check_context.py && git diff --check
 claimed_by: ""
 claimed_at: ""
-evidence: ""
+evidence: "Gate run as separate commands on 2026-12-14, all passed: grep checks for '## Test schedule', 'test_level', 'tests that prove'; unittest test_template_smoke.py (2 tests OK); plan_preflight.py --all (0 errors); check_context.py (all ok); git diff --check (clean). No check skipped."
 ---
 
 # Put the test schedule in the plan templates
@@ -54,4 +54,4 @@ If you cannot finish, write "Resume notes" below. Keep the status `in_progress`.
 
 ## Resume notes
 
-(none)
+Done. The full gate chain was run as separate simple commands because the shell denied one compound command. Each part passed. Revision: see the commit of this step.
