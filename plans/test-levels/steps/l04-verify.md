@@ -1,6 +1,6 @@
 ---
 id: l04-verify
-status: pending
+status: blocked
 depends_on: [l03-rules]
 touches:
   - plans/test-levels/records/verify.md
