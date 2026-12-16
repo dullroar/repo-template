@@ -21,7 +21,5 @@ Read the list. Open only the plans whose "Read me when" line matches your task.
 
 * [for-each-plan/plan.md](./for-each-plan/plan.md)
   Read me when: you want to see the format of a plan. (Template only. Copy this folder to start a plan.)
-* [test-levels/plan.md](./test-levels/plan.md)
-  Read me when: you declare test levels in repo-template, or you change the test schedule text of the plan templates and the agent rules.
 
 <!-- END GENERATED INDEX -->
