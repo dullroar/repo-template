@@ -13,6 +13,7 @@ The template for new repositories. It gives every repository the same layout for
 | Path | Purpose |
 | --- | --- |
 | [AGENTS.md](./AGENTS.md) | Rules for agents. `CLAUDE.md` points to it. |
+| [REVIEW.md](./REVIEW.md) | Rules for automated code review. |
 | [docs/](./docs/README.md) | Documents for humans. |
 | [memory/](./memory/AGENTS.md) | Facts for agents. One file for each fact. |
 | [plans/](./plans/AGENTS.md) | Work plans, run by agents. |
