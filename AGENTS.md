@@ -14,7 +14,8 @@ Create a new repository from it. Do not build products in it.
   2. Delete this section.
   3. Delete the `Dockerfile` if the project is only for Windows. Add Windows Sandbox instructions to `docs/` instead.
   4. Update `README.md` and `LICENSE`.
-  5. Run `python3 scripts/build_indexes.py`.
+  5. Add the package manager of the project to `.github/dependabot.yml`.
+  6. Run `python3 scripts/build_indexes.py`.
 <!-- TEMPLATE-ONLY END -->
 
 ## Standing rules
