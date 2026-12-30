@@ -65,7 +65,10 @@ gist: "Read me when: <the situation in which an agent needs this file>"
 
 ### Generated indexes
 
-Run `python3 scripts/build_indexes.py` after any change to a memory, a plan or a script. CI runs the same script with `--check` and fails if an index is stale. Run `python3 scripts/check_context.py` to run all checks.
+Run `python3 scripts/build_indexes.py` after any change to a memory, a plan or a script.
+CI uses the pinned `context.index-freshness` control to reject stale indexes.
+Run `python3 scripts/check_context.py` to check the same controls locally.
+See [Local and hosted verification](#local-and-hosted-verification) for the complete gate.
 
 ## Validation
 

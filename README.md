@@ -24,8 +24,11 @@ The template for new repositories. It gives every repository the same layout for
 
 ```bash
 python3 scripts/build_indexes.py   # rebuild the generated indexes
-python3 scripts/check_context.py   # run all checks
+python3 scripts/check_context.py   # run the context checks
 ```
+
+For plan preflight, secret scans and tests, follow the
+[complete local gate](./AGENTS.md#local-and-hosted-verification).
 
 ## Run the plans
 
